@@ -1,6 +1,6 @@
-# Pioneer Clicker, Step 2: Put Pete on the Screen
+# Pioneer Clicker, Step 5: Prices That Grow (the Finished Game)
 # Replace EVERYTHING in main.py with this whole program.
-# Lines ending in NEW or CHANGED are different from Step 1.
+# Lines ending in NEW or CHANGED are different from Step 4.
 
 import os
 import pygame
@@ -14,17 +14,31 @@ os.chdir(os.path.dirname(os.path.abspath(__file__)))
 pygame.init()                                  # Start PyGame so we can use it
 screen = pygame.display.set_mode((600, 700))   # Create a 600 by 700 pixel window
 pygame.display.set_caption("Pioneer Clicker")  # Text shown in the window's title bar
-font = pygame.font.Font(None, 48)              # Default font, size 48   # NEW
+font = pygame.font.Font(None, 48)              # Default font, size 48
 clock = pygame.time.Clock()                    # Controls how fast the loop runs
 
-# Load Pete's picture. The file is 535 x 466 pixels, too big for the window,
-# so we shrink it to 300 x 261 (same shape, just smaller).
-click_img = pygame.image.load("pete.png")                       # NEW
-click_img = pygame.transform.scale(click_img, (400, 300))         # NEW
+# Load Pete's picture. The file is 535 x 466 pixels, so we shrink it.
+click_img = pygame.image.load("pete.png")
+click_img = pygame.transform.scale(click_img, (400, 300))
 
 # A "rect" is a rectangle that holds the position and size of an image.
 # We use rects to know where to draw images and to detect mouse clicks.
-click_rect = click_img.get_rect(topleft=(100, 30))    # NEW: Pete sits near the top
+click_rect = click_img.get_rect(topleft=(100, 30))    # Pete sits near the top
+store_button_rect = pygame.Rect(200, 580, 200, 70)
+store_panel_rect = pygame.Rect(50, 150, 500, 400)
+close_button_rect = pygame.Rect(490, 165, 40, 40)
+upgrade_button_rect = pygame.Rect(85, 270, 430, 80)
+rebirth_button_rect = pygame.Rect(85, 400, 430, 90)
+
+# === GAME VARIABLES ===
+score = 0     # How many points the player has earned
+ppc = 1       # Points Per Click, how much each click is worth
+cost = 100    # How much the next upgrade costs
+rebirth_requirement = 1000
+store_open = False
+
+small_font = pygame.font.Font(None, 30)
+button_font = pygame.font.Font(None, 38)
 
 # === MAIN GAME LOOP ===
 # This loop runs over and over until the player closes the window.
@@ -37,16 +51,69 @@ while running:
         if event.type == pygame.QUIT:
             running = False                  # Player clicked the X to close the window
 
+        if event.type == pygame.MOUSEBUTTONDOWN:
+            if store_button_rect.collidepoint(event.pos):
+                store_open = not store_open
+            elif store_open:
+                if close_button_rect.collidepoint(event.pos):
+                    store_open = False
+                elif upgrade_button_rect.collidepoint(event.pos) and score >= cost:
+                    score = score - cost
+                    ppc = ppc + 1
+                    cost = int(cost * 1.5)
+                elif (rebirth_button_rect.collidepoint(event.pos)
+                      and score >= rebirth_requirement):
+                    score = 0
+                    ppc = ppc * 2
+                    cost = 100
+                    rebirth_requirement = rebirth_requirement * 2
+                    store_open = False
+            elif click_rect.collidepoint(event.pos):
+                score = score + ppc          # Reward the player with ppc points
+
     # --- Draw everything to the screen ---
     # Always fill the background first, otherwise old frames stay visible.
     screen.fill((255, 255, 255))             # White. Colors are (Red, Green, Blue).
 
     # blit means "paste this image onto the screen at this position".
-    screen.blit(click_img, click_rect)                   # NEW
+    screen.blit(click_img, click_rect)
 
     # font.render turns a string into a text image. Then we blit it onto the screen.
     # The True means "smooth the edges". (0, 0, 0) is black.
-    screen.blit(font.render("Score: 0", True, (0, 0, 0)), (200, 360))   # NEW
+    screen.blit(font.render(f"Score: {score}", True, (0, 0, 0)), (200, 360))
+    screen.blit(font.render(f"PPC: {ppc}", True, (0, 0, 0)), (200, 410))
+    screen.blit(font.render(f"Upgrade: {cost}", True, (0, 0, 0)), (200, 460))
+
+    pygame.draw.rect(screen, (190, 210, 245), store_button_rect)
+    store_label = button_font.render("STORE", True, (0, 0, 0))
+    screen.blit(store_label, store_label.get_rect(center=store_button_rect.center))
+
+    if store_open:
+        pygame.draw.rect(screen, (235, 235, 235), store_panel_rect)
+        pygame.draw.rect(screen, (0, 0, 0), store_panel_rect, 3)
+        screen.blit(font.render("Store", True, (0, 0, 0)), (75, 165))
+        pygame.draw.rect(screen, (190, 190, 190), close_button_rect)
+        screen.blit(button_font.render("X", True, (0, 0, 0)), (500, 169))
+
+        upgrade_color = (190, 235, 190) if score >= cost else (205, 205, 205)
+        pygame.draw.rect(screen, upgrade_color, upgrade_button_rect)
+        screen.blit(
+            button_font.render(f"Upgrade PPC (+1) - {cost} points", True, (0, 0, 0)),
+            (100, 292),
+        )
+
+        rebirth_color = (
+            (190, 210, 245) if score >= rebirth_requirement else (205, 205, 205)
+        )
+        pygame.draw.rect(screen, rebirth_color, rebirth_button_rect)
+        screen.blit(
+            button_font.render(f"Rebirth - {rebirth_requirement} points", True, (0, 0, 0)),
+            (115, 408),
+        )
+        screen.blit(
+            small_font.render("Resets score and upgrades; doubles your PPC.", True, (0, 0, 0)),
+            (105, 452),
+        )
 
     # Tell PyGame to actually show everything we just drew this frame.
     pygame.display.flip()
@@ -58,4 +125,4 @@ while running:
 # When the loop ends, shut PyGame down cleanly.
 pygame.quit()
 
-# ----- end of Step 2 -----
+# ----- end of Step 5 -----
